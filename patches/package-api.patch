@@ -1,0 +1,74 @@
+--- a/dlls/kernel32/kernel32.spec
++++ b/dlls/kernel32/kernel32.spec
+@@ -514,6 +514,7 @@
+ @ stdcall -import FindNextVolumeW(long ptr long)
+ @ stdcall -import FindNLSString(long long wstr long wstr long ptr)
+ @ stdcall -import FindNLSStringEx(wstr long wstr long wstr long ptr ptr ptr long)
++@ stdcall FindPackagesByPackageFamily(wstr long ptr ptr ptr ptr ptr)
+ @ stdcall FindResourceA(long str str)
+ @ stdcall FindResourceExA(long str str long)
+ @ stdcall -import FindResourceExW(long wstr wstr long)
+@@ -1010,6 +1011,7 @@
+ @ stdcall -import IsDBCSLeadByteEx(long long)
+ @ stdcall -import IsDebuggerPresent()
+ @ stub -i386 IsLSCallback
++@ stdcall IsNativeVhdBoot(ptr)
+ @ stdcall -import IsNLSDefinedString(long long ptr wstr long)
+ @ stdcall -import IsNormalizedString(long wstr long)
+ @ stdcall -import IsProcessInJob(long long ptr)
+--- a/dlls/kernel32/kernel_main.c
++++ b/dlls/kernel32/kernel_main.c
+@@ -223,3 +223,14 @@
+     FIXME("%s, %#lx - stub\n", debugstr_a(name), flags);
+     return NULL;
+ }
++
++/******************************************************************************
++ *          IsNativeVhdBoot    (KERNEL32.@)
++ */
++BOOL WINAPI IsNativeVhdBoot(BOOL *native)
++{
++    FIXME("%p stub!\n", native);
++
++    if (native) *native = FALSE;
++    return FALSE;
++}
+--- a/dlls/kernel32/version.c
++++ b/dlls/kernel32/version.c
+@@ -33,6 +33,7 @@
+ #include "winuser.h"
+ #include "winternl.h"
+ #include "winerror.h"
++#include "appmodel.h"
+ #include "wine/debug.h"
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(ver);
+@@ -234,3 +235,28 @@
+     FIXME("(%d): stub\n", bInstallMode);
+     return 0;
+ }
++
++/* Wine's package repository exposes ordinary package registrations only.
++ * Delegate enumeration and buffer sizing to kernelbase. It does not
++ * maintain a package dependency graph or extended property flags. */
++LONG WINAPI FindPackagesByPackageFamily( const WCHAR *family, UINT32 filters, UINT32 *count,
++        WCHAR **names, UINT32 *length, WCHAR *buffer, UINT32 *properties )
++{
++    LONG result;
++    UINT32 i;
++
++    TRACE("FindPackagesByPackageFamily filters %#x\n", filters);
++    if (!family || !count || !length || !filters) return ERROR_INVALID_PARAMETER;
++    if ((*count && !names) || (*length && !buffer)) return ERROR_INVALID_PARAMETER;
++
++    /* Only head and direct entries are represented by GetPackagesByPackageFamily. */
++    if (!(filters & (0x10 | 0x20)))
++    {
++        *count = *length = 0;
++        return ERROR_SUCCESS;
++    }
++    result = GetPackagesByPackageFamily( family, count, names, length, buffer );
++    if (result == ERROR_SUCCESS && properties)
++        for (i = 0; i < *count; ++i) properties[i] = 0;
++    return result;
++}

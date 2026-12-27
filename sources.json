@@ -1,0 +1,16 @@
+{
+  "wine": {
+    "commit": "0be231deb686bc9c9dd15dae836baa5b3b02150e",
+    "sha256": "b6505b1bbfa4f046ac5b675287d2aaed6e35cf3d6e3a9a7fc44a692a193f1999"
+  },
+  "ge": {
+    "tag": "GE-Proton11-16",
+    "archiveSha256": "dc417e33fe61216e69bae03bea13cc0dba6296909c4ebfd8b165ce62f01cdf6d",
+    "unpackedHash": "sha256-AIv3wdmorDzC0usW8A2slIDKfGvUGHWm1w0TmFEudWo="
+  },
+  "vc": {
+    "url": "https://download.visualstudio.microsoft.com/download/pr/c5d455ba-0384-409f-a5c4-c8faba4b0205/7ACA0477C32519E54D888102ECF02495C8C05F83D61858A73BF75958DDC29835/VC_redist.x64.exe",
+    "sha256": "7aca0477c32519e54d888102ecf02495c8c05f83d61858a73bf75958ddc29835",
+    "version": "14.52.37025"
+  }
+}

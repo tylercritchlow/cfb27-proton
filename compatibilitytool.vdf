@@ -1,0 +1,13 @@
+"compatibilitytools"
+{
+  "compat_tools"
+  {
+    "cfb27-package-api-11-16"
+    {
+      "install_path" "."
+      "display_name" "CFB 27 - GE 11-16 Package API"
+      "from_oslist" "windows"
+      "to_oslist" "linux"
+    }
+  }
+}
