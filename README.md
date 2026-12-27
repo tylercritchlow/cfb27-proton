@@ -16,6 +16,4 @@ In your NixOS module, add the package alongside your other Steam tools.
 
 Rebuild NixOS and restart Steam. In CFB 27 Properties, open Compatibility and select CFB 27 - GE 11-16 Package API. Clear any old launch wrapper.
 
-Nix supplies the tool and Microsoft installer from the store. First launch installs the runtime in Steam’s CFB 27 prefix so the game can find the EA app. Existing private prefixes with EA registered stay in use to preserve saves.
-
-Ubuntu instructions are in INSTALL.md.
+Untested LLM generated Ubuntu instructions are in INSTALL.md.
