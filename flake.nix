@@ -29,7 +29,7 @@
       };
       tool = pkgs.stdenv.mkDerivation {
         pname = "cfb27-proton";
-        version = "11-16.2";
+        version = "11-16.3";
         outputs = [ "out" "steamcompattool" ];
         meta = {
           description = "CFB 27 compatibility tool for programs.steam.extraCompatPackages";

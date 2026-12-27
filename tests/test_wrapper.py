@@ -1,4 +1,4 @@
-"""Exercise prefix isolation and first-run behavior without starting Steam."""
+"""Exercise Steam prefix selection and first-run behavior without starting Steam."""
 import hashlib
 import json
 import os
@@ -17,7 +17,8 @@ class WrapperTests(unittest.TestCase):
         self.home = Path(tmp.name)
         self.data = self.home / ".local/share/cfb27-proton"
         self.data.mkdir(parents=True)
-        self.prefix = self.data / "compatdata"
+        self.prefix = self.home / "steamapps/compatdata/4032350"
+        self.legacy = self.data / "compatdata"
         self.wrapper = self.home / "proton"
         shutil.copy(Path(__file__).resolve().parents[1] / "scripts/proton", self.wrapper)
         self.vc = self.data / "vc_redist.x64.exe"
@@ -41,7 +42,7 @@ if "/install" in sys.argv:
 
     def invoke(self, *args, **env):
         values = dict(os.environ, HOME=str(self.home), SteamAppId="4032350",
-                      STEAM_COMPAT_DATA_PATH=str(self.home / "original"))
+                      STEAM_COMPAT_DATA_PATH=str(self.prefix))
         values.update(env)
         return subprocess.run([sys.executable, str(self.wrapper), *args], env=values,
                               capture_output=True, text=True)
@@ -54,10 +55,45 @@ if "/install" in sys.argv:
         calls = list(map(json.loads, (self.prefix / "calls").read_text().splitlines()))
         self.assertIn("/install", calls[0])
         self.assertEqual(calls[1:], [args, args])
-        self.assertFalse((self.home / "original").exists())
+        self.assertFalse(self.legacy.exists())
 
-    def test_wrong_game(self):
-        self.assertNotEqual(self.invoke("run", SteamAppId="42").returncode, 0)
+    def test_other_game_passes_through_without_cfb_setup(self):
+        other = self.home / "steamapps/compatdata/42"
+        other.mkdir(parents=True)
+        result = self.invoke("run", "other.exe", SteamAppId="42",
+                             STEAM_COMPAT_DATA_PATH=str(other))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads((other / "calls").read_text()), ["run", "other.exe"])
+        self.assertFalse(self.prefix.exists())
+
+    def test_steam_setup_and_game_use_the_same_prefix(self):
+        self.vc.unlink()
+        result = self.invoke("run", "EAappInstaller.exe", SteamAppId="", SteamGameId="")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.vc.write_bytes(b"fixture")
+        result = self.invoke("waitforexitandrun", "steam2ea://launchgame/4032350")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = [json.loads(line) for line in (self.prefix / "calls").read_text().splitlines()]
+        self.assertEqual(calls[0], ["run", "EAappInstaller.exe"])
+        self.assertIn("/install", calls[1])
+        self.assertEqual(calls[2], ["waitforexitandrun", "steam2ea://launchgame/4032350"])
+
+    def test_vc_only_legacy_prefix_is_ignored(self):
+        (self.legacy / "pfx").mkdir(parents=True)
+        (self.legacy / "pfx/system.reg").write_text("WINE REGISTRY Version 2\n")
+        (self.legacy / "runtime-1").touch()
+        self.assertEqual(self.invoke("run", "game.exe").returncode, 0)
+        self.assertTrue((self.prefix / "calls").exists())
+        self.assertFalse((self.legacy / "calls").exists())
+
+    def test_existing_ea_prefix_is_preserved(self):
+        (self.legacy / "pfx").mkdir(parents=True)
+        (self.legacy / "pfx/system.reg").write_text(
+            r"[Software\\Classes\\steam2ea\\shell\\open\\command] 1234" + "\n")
+        for app in ("0", "4032350"):
+            r = self.invoke("run", "helper.exe", SteamAppId=app)
+            self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.legacy / "calls").exists())
         self.assertFalse(self.prefix.exists())
 
     def test_store_installer_without_user_download(self):

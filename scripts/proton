@@ -9,18 +9,39 @@ import subprocess
 import sys
 
 
+def legacy_ea_prefix(prefix):
+    # Versions through 11-16.2 used a private prefix. Keep working installs
+    # and their saves, but ignore prefixes containing only the VC runtime.
+    registry = prefix / "pfx/system.reg"
+    if not registry.is_file():
+        return False
+    with registry.open("rb") as reg:
+        return any(line.lower().startswith(br"[software\\classes\\steam2ea\\shell\\open\\command]")
+                   for line in reg)
+
+
 def main():
     root = Path(__file__).resolve().parent
     upstream = str(root / "proton-ge")
     args = sys.argv[1:]
     app = os.environ.get("SteamAppId") or os.environ.get("SteamGameId")
-    if app != "4032350":
-        sys.exit("CFB 27 Package API is only for Steam app 4032350.")
+    # Steam also invokes Proton for setup and path conversion without the
+    # game ID. Forward those requests with Steam's original environment.
+    steam_path = os.environ.get("STEAM_COMPAT_DATA_PATH")
+    if not steam_path:
+        sys.exit("Steam did not supply STEAM_COMPAT_DATA_PATH.")
+    prefix = Path(steam_path)
+    if app != "4032350" and prefix.name != "4032350":
+        os.execv(upstream, [upstream, *args])
+
     data = Path.home() / ".local/share/cfb27-proton"
-    prefix = data / "compatdata"
+    data.mkdir(mode=0o700, parents=True, exist_ok=True)
+    legacy = data / "compatdata"
+    if legacy_ea_prefix(legacy):
+        prefix = legacy
+        os.environ["STEAM_COMPAT_DATA_PATH"] = str(prefix)
     prefix.mkdir(mode=0o700, parents=True, exist_ok=True)
-    os.environ["STEAM_COMPAT_DATA_PATH"] = str(prefix)
-    if args[:1] in (["waitforexitandrun"], ["run"]):
+    if app == "4032350" and args[:1] in (["waitforexitandrun"], ["run"]):
         vc = json.loads((root / "sources.json").read_text())["vc"]
         marker = prefix / ("runtime-" + vc["version"])
         runtime = prefix / "pfx/drive_c/windows/system32/msvcp140.dll"
