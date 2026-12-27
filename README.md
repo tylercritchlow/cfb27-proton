@@ -4,9 +4,9 @@ This GE-Proton build adds FindPackagesByPackageFamily to Wine and updates the Vi
 
 NixOS
 
-Add the repo to your system flake inputs. Replace the path with your checkout.
+Add the repo to your system flake inputs.
 
-    inputs.cfb27-proton.url = "path:/absolute/path/to/cfb27-proton";
+    inputs.cfb27-proton.url = "github:tylercritchlow/cfb27-proton";
 
 In your NixOS module, add the package alongside your other Steam tools.
 
